@@ -1,0 +1,70 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-myuser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local_demo_password}
+      POSTGRES_DB: ${POSTGRES_DB:-db}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: .
+    pull_policy: build
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "${COMPOSE_DATABASE_URL:-postgresql+psycopg2://${POSTGRES_USER:-myuser}:${POSTGRES_PASSWORD:-local_demo_password}@db:5432/${POSTGRES_DB:-db}}"
+      DEBUG: "false"
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    volumes:
+      - ./alembic/versions:/service/alembic/versions
+    command:
+      - sh
+      - -ec
+      - |
+        python - <<'PYTHON'
+        from alembic import command
+        from alembic.config import Config
+
+        def check_revision(context, revision, directives):
+            changes = directives[0].upgrade_ops
+
+            if changes.is_empty():
+                directives.clear()
+                return
+
+            allowed = (
+                "add_table", "add_column", "add_index",
+                "add_fk", "add_constraint", "add_table_comment",
+            )
+            for diff in changes.as_diffs():
+                if diff[0] not in allowed:
+                    raise RuntimeError(f"Изменение требует ручной миграции: {diff[0]}")
+
+        config = Config("alembic.ini")
+        command.upgrade(config, "head")
+        command.revision(
+            config,
+            message="sync models",
+            autogenerate=True,
+            process_revision_directives=check_revision,
+        )
+        command.upgrade(config, "head")
+        PYTHON
+
+        python -m app.seed
+        exec uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+volumes:
+  postgres_data:
+  alembic_versions:
