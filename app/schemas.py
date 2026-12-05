@@ -53,9 +53,6 @@ class ProjectCreated(OrmRead):
     status: str
 
 
-# Мероприятия, обезличенные участники и подтверждающие материалы.
-
-
 class EventParticipantCreate(InputModel):
     pseudonym: str = Field(pattern=r"^P-[0-9A-Fa-f]{8}$")
     category: NonBlank
@@ -79,9 +76,6 @@ class EventCreate(InputModel):
 class EventCreated(BaseModel):
     id: int
     participant_count: int = Field(ge=0)
-
-
-# Показатели. В расчётах используем Decimal, в ответе отдаём JSON-числа.
 
 
 class IndicatorCreate(InputModel):
@@ -110,9 +104,6 @@ class IndicatorCreated(BaseModel):
     period: str
     deviation_pct: FiniteFloat | None
     warning: str | None
-
-
-# Отчёты. ReportRead подходит и для создания черновика, и для submit.
 
 
 class ReportCreate(InputModel):

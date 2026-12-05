@@ -46,7 +46,6 @@ def update_project(
             if old == new:
                 continue
 
-            # JSONB хранит даты в ISO-формате, числа — числами.
             history = m.ProjectHistory(
                 project_id=project_id,
                 field_name=field,
@@ -118,7 +117,6 @@ def create_indicator(
 
 def create_report(db: Session, data: s.ReportCreate) -> s.ReportRead:
     with db.begin():
-        # Проект, мероприятия и показатели читаются из одного снимка БД.
         db.connection(execution_options={"isolation_level": "REPEATABLE READ"})
 
         project = _get_project(db, data.project_id)
@@ -179,7 +177,6 @@ def create_report(db: Session, data: s.ReportCreate) -> s.ReportRead:
 
 def submit_report(db: Session, report_id: int) -> s.ReportRead:
     with db.begin():
-        # Два одновременных submit проверят статус по очереди.
         report = db.scalar(
             select(m.Report)
             .where(m.Report.id == report_id)

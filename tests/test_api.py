@@ -59,7 +59,6 @@ def api():
             check=True,
         )
 
-        # Settings читает DATABASE_URL при импорте приложения.
         from app.database import get_db
         from app.main import app
 
@@ -165,7 +164,6 @@ def test_report_period_and_submit(api, project):
     client, _ = api
     other = create(client, PROJECTS, CARD)["id"]
 
-    # В отчёт должны попасть только 4 и 5 декабря первого проекта.
     cases = [
         (project, "2026-12-03"),
         (project, "2026-12-04"),
@@ -189,7 +187,7 @@ def test_report_period_and_submit(api, project):
     draft = report(client, project, "2026-12-04", "2026-12-05")
 
     assert draft["status"] == "черновик"
-    assert draft["completeness_pct"] == 92  # Два пустых описания: 22 из 24.
+    assert draft["completeness_pct"] == 92
     assert draft["summary"]["indicators_total"] == 2
     assert draft["summary"]["indicators_with_target"] == 2
     assert len(draft["summary"]["warnings"]) == 2
@@ -207,7 +205,6 @@ def test_submit_threshold(api, project, pct, expected):
     draft = report(client, project)
     assert draft["completeness_pct"] == 0
 
-    # Задаём граничную полноту снимка, чтобы отдельно проверить правило submit.
     with engine.begin() as conn:
         conn.execute(
             text("UPDATE reports SET completeness_pct = :pct WHERE id = :id"),
@@ -231,11 +228,8 @@ def test_foreign_keys_and_errors(api, project):
     event = create(client, path + "/events", EVENT)
     other = create(client, PROJECTS, CARD)["id"]
 
-    # Существующее мероприятие другого проекта.
     payload = ITEM | {"event_id": event["id"]}
     assert client.post(f"{PROJECTS}/{other}/indicators", json=payload).status_code == 404
-
-    # Несуществующие мероприятие, проект и отчёт.
     assert client.post(path + "/indicators", json=ITEM | {"event_id": -1}).status_code == 404
     assert client.post(f"{PROJECTS}/-1/events", json=EVENT).status_code == 404
     assert client.put(f"{PROJECTS}/-1", json=CARD).status_code == 404

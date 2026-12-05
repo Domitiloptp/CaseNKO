@@ -45,7 +45,6 @@ class ProjectHistory(Base):
     project_id: Mapped[int] = mapped_column(ForeignKey("projects.id"), index=True)
     field_name: Mapped[str]
 
-    # При записи истории даты переводим в ISO-строки, числа сохраняем числами.
     old_value: Mapped[str | int | None] = mapped_column(JSONB(none_as_null=True))
     new_value: Mapped[str | int | None] = mapped_column(JSONB(none_as_null=True))
     changed_at: Mapped[dt.datetime] = mapped_column(
